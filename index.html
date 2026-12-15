@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NamaMuteOff（生トーフ）</title>
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#14161a">
+<link rel="icon" type="image/png" href="NamaMuteOffLogo192.png">
+<link rel="apple-touch-icon" href="NamaMuteOffLogo192.png">
+<script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+      // 新しいSWが有効化されたら自動でリロード（初回登録時を除く）。
+      // 動作中にリロードすると発音が止まるため、動作中は次回起動時に反映する。
+      let _reloading = false;
+      let _hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (_reloading || !_hadController || window.__namaMuteOffRunning) return;
+        _reloading = true;
+        window.location.reload();
+      });
+    }
+  </script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    background: #14161a; color: #f2f3f5;
+    -webkit-tap-highlight-color: transparent;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 1.35rem; margin: 4px 0 4px; }
+  .sub { color: #a8adb5; font-size: .92rem; margin: 0 0 18px; line-height: 1.5; }
+  .card {
+    background: #1e2127; border: 1px solid #30343d; border-radius: 16px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .status {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 1.05rem; font-weight: 700; margin-bottom: 12px;
+  }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #6b7280; flex: none; }
+  .dot.on { background: #34d399; box-shadow: 0 0 10px #34d39988; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; text-align: center; }
+  .stat { background: #171a1f; border-radius: 12px; padding: 10px 4px; }
+  .stat .label { font-size: .78rem; color: #a8adb5; }
+  .stat .value { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  button {
+    font: inherit; border: 0; border-radius: 14px; cursor: pointer;
+    min-height: 56px; padding: 12px 16px; font-weight: 700;
+  }
+  button:active { transform: scale(.985); }
+  #toggleBtn { background: #2f9e6e; color: #fff; font-size: 1.15rem; width: 100%; }
+  #toggleBtn.running { background: #b3402f; }
+  #testBtn { background: #2c313a; color: #f2f3f5; width: 100%; margin-top: 10px; }
+  label.field { display: block; margin: 16px 0 6px; font-weight: 700; }
+  label.field:first-child { margin-top: 0; }
+  .val { color: #7dd3a8; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; height: 40px; accent-color: #34d399; }
+  .scale { display: flex; justify-content: space-between; color: #8b9099; font-size: .8rem; margin-top: -4px; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .presets button { min-height: 44px; padding: 8px 12px; background: #2c313a; color: #f2f3f5; border-radius: 999px; font-size: .92rem; }
+  .note { color: #c9cdd4; font-size: .9rem; line-height: 1.65; }
+  .note li { margin: 4px 0; }
+  .warn { color: #f5c66b; }
+  .small { color: #8b9099; font-size: .82rem; line-height: 1.5; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="Namatofu256.png" alt="" width="40" height="40" style="vertical-align:-8px;border-radius:8px;margin-right:8px;">NamaMuteOff<span style="font-size:.95rem;color:#a8adb5;">（生トーフ）</span></h1>
+  <p class="sub">有線スピーカーの無音自動電源オフを防ぐため、聴こえない程度の高周波の短い音を定期的に鳴らす。発音は10分先まで先行予約するので、画面が非アクティブでもタイマー間引きの影響を受けにくい。初期値（18kHz・音量0.100・30秒間隔）は実測で電源維持を確認した条件で、端末の本体音量は半分くらいが目安。</p>
+
+  <section class="card">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">停止中</span></div>
+    <div class="stats">
+      <div class="stat"><div class="label">経過時間</div><div class="value" id="elapsed">0:00</div></div>
+      <div class="stat"><div class="label">次回まで</div><div class="value" id="countdown">—</div></div>
+      <div class="stat"><div class="label">発音回数</div><div class="value" id="count">0</div></div>
+    </div>
+    <div style="height:14px"></div>
+    <button id="toggleBtn" type="button">▶ 開始する</button>
+    <button id="testBtn" type="button">♪ 今すぐ鳴らす（テスト）</button>
+    <p class="small" id="wakeText">画面スリープ防止: 未取得</p>
+  </section>
+
+  <section class="card">
+    <label class="field" for="freq">周波数 <span class="val" id="freqVal">18,000 Hz</span></label>
+    <input type="range" id="freq" min="16000" max="22000" step="100" value="18000">
+    <div class="scale"><span>16000</span><span>19000</span><span>22000 Hz</span></div>
+    <div class="presets">
+      <button type="button" data-freq="18000">18kHz</button>
+      <button type="button" data-freq="19000">19kHz</button>
+      <button type="button" data-freq="20000">20kHz</button>
+      <button type="button" data-freq="21000">21kHz</button>
+    </div>
+
+    <label class="field" for="volume">音量 <span class="val" id="volumeVal">0.100</span></label>
+    <input type="range" id="volume" min="0" max="1000" step="1" value="1000">
+    <div class="scale"><span>0.001（小）</span><span>0.01</span><span>0.1（大）</span></div>
+
+    <label class="field" for="interval">発音間隔 <span class="val" id="intervalVal">30 秒</span></label>
+    <input type="range" id="interval" min="10" max="120" step="5" value="30">
+    <div class="scale"><span>10秒</span><span>60秒</span><span>120秒</span></div>
+    <p class="small">設定変更は次回発音から反映される（先行予約分は組み直す）。間隔を変えた場合は、そこから数え直す。</p>
+  </section>
+
+  <section class="card">
+    <strong>テストログ</strong>
+    <p class="small">開始・発音・画面の表示／非表示・音声状態の変化を時刻付きで残す。画面を消したり他アプリへ切り替えた後、戻ってきてここを見れば、裏で鳴り続けていたか分かる。</p>
+    <pre id="log" style="white-space:pre-wrap;word-break:break-all;background:#171a1f;border-radius:12px;padding:10px;font-size:.8rem;line-height:1.5;max-height:240px;overflow:auto;margin:10px 0;">（まだ記録なし）</pre>
+    <button id="copyLogBtn" type="button" style="background:#2c313a;color:#f2f3f5;width:100%;">ログをコピー</button>
+  </section>
+
+  <section class="card note">
+    <strong class="warn">注意</strong>
+    <ul style="margin:8px 0 0; padding-left:1.2em;">
+      <li>高周波音は、人やペットに聞こえる場合がある。周りに人がいる時は特に注意。</li>
+      <li>聞こえないからといって音量を上げすぎない。スピーカーや耳を傷めるおそれがある。</li>
+      <li>最初は小さめの音量で試し、電源が落ちるようなら少しずつ上げる。</li>
+      <li>画面を閉じたり他アプリへ切り替えると、端末によっては音が止まる場合がある。</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const toggleBtn = $("toggleBtn"), testBtn = $("testBtn");
+  const dot = $("dot"), statusText = $("statusText"), wakeText = $("wakeText");
+  const elapsedEl = $("elapsed"), countdownEl = $("countdown"), countEl = $("count");
+  const freqInput = $("freq"), volumeInput = $("volume"), intervalInput = $("interval");
+  const freqVal = $("freqVal"), volumeVal = $("volumeVal"), intervalVal = $("intervalVal");
+  const logEl = $("log");
+
+  const TONE_SEC = 0.5;
+  const HORIZON_MS = 10 * 60 * 1000; // schedule tones this far ahead
+
+  let audioCtx = null;
+  let running = false;
+  let startWall = 0;     // Date.now() at start
+  let nextWall = 0;      // Date.now() epoch of the next tone to schedule
+  let scheduled = [];    // [{wall, osc, logged}] tones already handed to AudioContext
+  let baseCount = 0;     // passed tones pruned from `scheduled`
+  let manualCount = 0;   // test-button tones
+  let wakeLock = null;
+  let worker = null;
+  let mainTimer = 0;
+  let lastEnsure = 0;
+
+  // --- log ---
+  const logLines = [];
+  function clockStr(ms) {
+    const d = new Date(ms);
+    return [d.getHours(), d.getMinutes(), d.getSeconds()]
+      .map((n) => String(n).padStart(2, "0")).join(":");
+  }
+  function logEvent(msg) {
+    logLines.push(clockStr(Date.now()) + " " + msg);
+    if (logLines.length > 300) logLines.shift();
+    logEl.textContent = logLines.join("\n");
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  $("copyLogBtn").addEventListener("click", async () => {
+    const text = logLines.join("\n") || "（記録なし）";
+    try { await navigator.clipboard.writeText(text); logEvent("ログをコピーした"); }
+    catch (e) { logEvent("コピー失敗。ログを長押しで選択してくれ"); }
+  });
+
+  // --- settings ---
+  function freqHz() { return Number(freqInput.value); }
+  function volumeGain() {
+    // slider 0..1000 -> gain 0.001..0.1, logarithmic (500 -> 0.01, 739 -> 0.03)
+    const t = Number(volumeInput.value) / 1000;
+    return 0.001 * Math.pow(100, t);
+  }
+  function intervalSec() { return Number(intervalInput.value); }
+
+  function refreshLabels() {
+    freqVal.textContent = freqHz().toLocaleString("ja-JP") + " Hz";
+    volumeVal.textContent = volumeGain().toFixed(3);
+    intervalVal.textContent = intervalSec() + " 秒";
+  }
+
+  // Cancel tones scheduled in the future; return the earliest cancelled
+  // wall time (so a settings change can keep the next tone's timing).
+  function cancelFuture() {
+    const now = Date.now();
+    let earliest = null;
+    const keep = [];
+    for (const s of scheduled) {
+      if (s.wall > now + 150) {
+        try { s.osc.stop(); } catch (e) {}
+        if (earliest === null || s.wall < earliest) earliest = s.wall;
+      } else {
+        keep.push(s);
+      }
+    }
+    scheduled = keep;
+    return earliest;
+  }
+  function rescheduleKeepingNext() {
+    if (!running) return;
+    const keep = cancelFuture();
+    nextWall = keep !== null ? keep : Date.now() + intervalSec() * 1000;
+    ensureSchedule();
+    tick();
+  }
+  freqInput.addEventListener("input", () => { refreshLabels(); rescheduleKeepingNext(); });
+  volumeInput.addEventListener("input", () => { refreshLabels(); rescheduleKeepingNext(); });
+  intervalInput.addEventListener("input", () => {
+    // --- settings persistence ---
+  const SETTINGS_KEY = "namamuteoff-settings";
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+    if (saved) {
+      if (saved.freq) freqInput.value = saved.freq;
+      if (saved.volume !== undefined) volumeInput.value = saved.volume;
+      if (saved.interval) intervalInput.value = saved.interval;
+    }
+  } catch (e) {}
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        freq: freqInput.value, volume: volumeInput.value, interval: intervalInput.value
+      }));
+    } catch (e) {}
+  }
+  [freqInput, volumeInput, intervalInput].forEach((el) =>
+    el.addEventListener("input", saveSettings));
+  document.querySelectorAll("[data-freq]").forEach((b) =>
+    b.addEventListener("click", saveSettings));
+  refreshLabels();
+    if (!running) return;
+    cancelFuture();
+    nextWall = Date.now() + intervalSec() * 1000;
+    ensureSchedule();
+    tick();
+  });
+  document.querySelectorAll("[data-freq]").forEach((b) => {
+    b.addEventListener("click", () => {
+      freqInput.value = b.dataset.freq;
+      refreshLabels();
+      rescheduleKeepingNext();
+    });
+  });
+  refreshLabels();
+
+  // --- audio ---
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      audioCtx.onstatechange = () => {
+        logEvent("音声状態が " + audioCtx.state + " になった");
+      };
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function makeToneAt(wallMs) {
+    const ctx = ensureAudio();
+    const delay = Math.max(0.02, (wallMs - Date.now()) / 1000);
+    const t0 = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const peak = volumeGain();
+    const fade = 0.05;
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freqHz(), t0);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(peak, t0 + fade);
+    gain.gain.setValueAtTime(peak, t0 + TONE_SEC - fade);
+    gain.gain.linearRampToValueAtTime(0, t0 + TONE_SEC);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + TONE_SEC + 0.05);
+    return osc;
+  }
+
+  // Hand tones to AudioContext well ahead of time. Even if every JS timer
+  // is throttled or suspended while the screen is inactive, the audio
+  // clock keeps playing what was already scheduled.
+  function ensureSchedule() {
+    if (!running) return;
+    lastEnsure = Date.now();
+    const horizon = Date.now() + HORIZON_MS;
+    let guard = 0;
+    while (nextWall <= horizon && guard++ < 200) {
+      const osc = makeToneAt(nextWall);
+      scheduled.push({ wall: nextWall, osc: osc, logged: false,
+                       freq: freqHz(), vol: volumeGain() });
+      nextWall += intervalSec() * 1000;
+    }
+  }
+
+  function playCountNow(now) {
+    let n = baseCount + manualCount;
+    for (const s of scheduled) if (s.wall <= now) n++;
+    return n;
+  }
+  function nextToneWall(now) {
+    let best = null;
+    for (const s of scheduled) {
+      if (s.wall > now && (best === null || s.wall < best)) best = s.wall;
+    }
+    return best !== null ? best : nextWall;
+  }
+
+  // Called from several redundant sources (main interval, worker, rAF,
+  // visibilitychange). Whichever survives throttling keeps things honest.
+  function tick() {
+    if (!running) return;
+    const now = Date.now();
+    if (now - lastEnsure > 5000) ensureSchedule();
+    // log tones whose time has passed; prune old ones into baseCount
+    const keep = [];
+    for (const s of scheduled) {
+      if (s.wall <= now && !s.logged) {
+        s.logged = true;
+        logEvent("発音（予定 " + clockStr(s.wall) + "）" + s.freq + "Hz 音量" +
+                 s.vol.toFixed(3) + " 画面:" + document.visibilityState +
+                 " 音声:" + (audioCtx ? audioCtx.state : "未作成"));
+      }
+      if (s.logged && s.wall < now - 60000) baseCount++;
+      else keep.push(s);
+    }
+    scheduled = keep;
+    draw();
+  }
+
+  // --- worker timer (one of several tick sources, not the only one) ---
+  function startWorker() {
+    try {
+      const src = "let id=null;onmessage=e=>{if(e.data==='start'){if(id)clearInterval(id);id=setInterval(()=>postMessage('tick'),1000);}else if(e.data==='stop'){if(id)clearInterval(id);id=null;}};";
+      worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+      worker.onmessage = tick;
+      worker.onerror = () => logEvent("Workerタイマーが使えない（メインタイマーと先行予約で継続）");
+      worker.postMessage("start");
+    } catch (e) {
+      worker = null;
+      logEvent("Workerタイマーが使えない（メインタイマーと先行予約で継続）");
+    }
+  }
+  function stopWorker() {
+    if (worker) {
+      try { worker.postMessage("stop"); worker.terminate(); } catch (e) {}
+      worker = null;
+    }
+  }
+
+  // --- wake lock ---
+  async function acquireWakeLock() {
+    if (!("wakeLock" in navigator)) {
+      wakeText.textContent = "画面スリープ防止: この端末・ブラウザは未対応";
+      return;
+    }
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeText.textContent = "画面スリープ防止: 有効";
+      wakeLock.addEventListener("release", () => {
+        if (running) wakeText.textContent = "画面スリープ防止: 解除された（画面復帰時に再取得）";
+      });
+    } catch (e) {
+      wakeText.textContent = "画面スリープ防止: 取得できなかった";
+    }
+  }
+  async function releaseWakeLock() {
+    if (wakeLock) { try { await wakeLock.release(); } catch (e) {} wakeLock = null; }
+    wakeText.textContent = "画面スリープ防止: 未取得";
+  }
+  document.addEventListener("visibilitychange", () => {
+    logEvent("画面が" + (document.visibilityState === "visible" ? "表示" : "非表示") +
+             "になった（動作中:" + (running ? "はい" : "いいえ") +
+             "、音声:" + (audioCtx ? audioCtx.state : "未作成") + "）");
+    if (running) {
+      ensureSchedule();
+      tick();
+      if (document.visibilityState === "visible") {
+        acquireWakeLock();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+    }
+  });
+
+  // --- display (wall clock based; performance.now can stall in some WebViews) ---
+  function fmt(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + String(s).padStart(2, "0");
+  }
+  function draw() {
+    if (!running) return;
+    const now = Date.now();
+    elapsedEl.textContent = fmt((now - startWall) / 1000);
+    countdownEl.textContent = fmt(Math.ceil((nextToneWall(now) - now) / 1000));
+    countEl.textContent = String(playCountNow(now));
+  }
+  (function rafLoop() {
+    if (running) tick();
+    requestAnimationFrame(rafLoop);
+  })();
+
+  // --- start / stop ---
+  async function start() {
+    ensureAudio();
+    running = true;
+    window.__namaMuteOffRunning = true;
+    startWall = Date.now();
+    baseCount = 0;
+    manualCount = 0;
+    scheduled = [];
+    nextWall = startWall; // first tone immediately
+    logEvent("開始 " + freqHz() + "Hz 音量" + volumeGain().toFixed(3) +
+             " 間隔" + intervalSec() + "秒（10分先まで先行予約）");
+    ensureSchedule();
+    tick();
+    mainTimer = setInterval(tick, 250);
+    startWorker();
+    dot.classList.add("on");
+    statusText.textContent = "動作中";
+    toggleBtn.textContent = "■ 停止する";
+    toggleBtn.classList.add("running");
+    await acquireWakeLock();
+  }
+  async function stop() {
+    const total = playCountNow(Date.now());
+    running = false;
+    window.__namaMuteOffRunning = false;
+    cancelFuture();
+    clearInterval(mainTimer);
+    stopWorker();
+    logEvent("停止（発音 " + total + " 回）");
+    dot.classList.remove("on");
+    statusText.textContent = "停止中";
+    toggleBtn.textContent = "▶ 開始する";
+    toggleBtn.classList.remove("running");
+    countdownEl.textContent = "—";
+    await releaseWakeLock();
+  }
+  toggleBtn.addEventListener("click", () => { running ? stop() : start(); });
+  testBtn.addEventListener("click", () => {
+    makeToneAt(Date.now());
+    manualCount++;
+    logEvent("テスト発音 " + freqHz() + "Hz 音量" + volumeGain().toFixed(3));
+    if (running) draw();
+    else countEl.textContent = String(manualCount);
+  });
+})();
+</script>
+</body>
+</html>
