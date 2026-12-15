@@ -59,6 +59,10 @@
   #toggleBtn { background: #2f9e6e; color: #fff; font-size: 1.15rem; width: 100%; }
   #toggleBtn.running { background: #b3402f; }
   #testBtn { background: #2c313a; color: #f2f3f5; width: 100%; margin-top: 10px; }
+  #installBtn { background: #2c313a; color: #f2f3f5; width: 100%; margin-top: 10px; display: none; }
+  details.card summary { cursor: pointer; font-weight: 700; list-style: none; }
+  details.card summary::-webkit-details-marker { display: none; }
+  #settingsSummary { color: #a8adb5; font-weight: 400; font-size: .92rem; margin-left: 8px; }
   label.field { display: block; margin: 16px 0 6px; font-weight: 700; }
   label.field:first-child { margin-top: 0; }
   .val { color: #7dd3a8; font-variant-numeric: tabular-nums; }
@@ -75,7 +79,7 @@
 <body>
 <main>
   <h1><img src="Namatofu256.png" alt="" width="40" height="40" style="vertical-align:-8px;border-radius:8px;margin-right:8px;">NamaMuteOff<span style="font-size:.95rem;color:#a8adb5;">（生トーフ）</span></h1>
-  <p class="sub">有線スピーカーの無音自動電源オフを防ぐため、聴こえない程度の高周波の短い音を定期的に鳴らす。発音は10分先まで先行予約するので、画面が非アクティブでもタイマー間引きの影響を受けにくい。初期値（18kHz・音量0.100・30秒間隔）は実測で電源維持を確認した条件で、端末の本体音量は半分くらいが目安。</p>
+  <p class="sub">有線スピーカーの無音自動電源オフを防ぐため、聴こえない程度の高周波の短い音を定期的に鳴らす。発音は先行予約するので、画面が非アクティブでもタイマー間引きの影響を受けにくい。初期値（18kHz・音量0.100・30秒間隔）は実測で電源維持を確認した条件で、端末の本体音量は半分くらいが目安。</p>
 
   <section class="card">
     <div class="status"><span class="dot" id="dot"></span><span id="statusText">停止中</span></div>
@@ -87,10 +91,13 @@
     <div style="height:14px"></div>
     <button id="toggleBtn" type="button">▶ 開始する</button>
     <button id="testBtn" type="button">♪ 今すぐ鳴らす（テスト）</button>
+    <button id="installBtn" type="button">📲 アプリとしてインストール</button>
     <p class="small" id="wakeText">画面スリープ防止: 未取得</p>
   </section>
 
-  <section class="card">
+  <details class="card" id="settingsCard">
+    <summary>⚙ 設定<span id="settingsSummary"></span></summary>
+    <div style="height:6px"></div>
     <label class="field" for="freq">周波数 <span class="val" id="freqVal">18,000 Hz</span></label>
     <input type="range" id="freq" min="16000" max="22000" step="100" value="18000">
     <div class="scale"><span>16000</span><span>19000</span><span>22000 Hz</span></div>
@@ -108,8 +115,11 @@
     <label class="field" for="interval">発音間隔 <span class="val" id="intervalVal">30 秒</span></label>
     <input type="range" id="interval" min="10" max="120" step="5" value="30">
     <div class="scale"><span>10秒</span><span>60秒</span><span>120秒</span></div>
-    <p class="small">設定変更は次回発音から反映される（先行予約分は組み直す）。間隔を変えた場合は、そこから数え直す。</p>
-  </section>
+    <label class="field" for="horizon">発音の先行予約 <span class="val" id="horizonVal">10 分先まで</span></label>
+    <input type="range" id="horizon" min="1" max="60" step="1" value="10">
+    <div class="scale"><span>1分</span><span>30分</span><span>60分</span></div>
+    <p class="small">設定変更は次回発音から反映される（先行予約分は組み直す）。間隔を変えた場合は、そこから数え直す。先行予約を長くすると、画面が非アクティブな時間が長くても発音が途切れにくい。</p>
+  </details>
 
   <section class="card">
     <strong>テストログ</strong>
@@ -137,12 +147,12 @@
   const toggleBtn = $("toggleBtn"), testBtn = $("testBtn");
   const dot = $("dot"), statusText = $("statusText"), wakeText = $("wakeText");
   const elapsedEl = $("elapsed"), countdownEl = $("countdown"), countEl = $("count");
-  const freqInput = $("freq"), volumeInput = $("volume"), intervalInput = $("interval");
-  const freqVal = $("freqVal"), volumeVal = $("volumeVal"), intervalVal = $("intervalVal");
+  const freqInput = $("freq"), volumeInput = $("volume"), intervalInput = $("interval"), horizonInput = $("horizon");
+  const freqVal = $("freqVal"), volumeVal = $("volumeVal"), intervalVal = $("intervalVal"), horizonVal = $("horizonVal");
   const logEl = $("log");
 
   const TONE_SEC = 0.5;
-  const HORIZON_MS = 10 * 60 * 1000; // schedule tones this far ahead
+  function horizonMs() { return Number(horizonInput.value) * 60 * 1000; }
 
   let audioCtx = null;
   let running = false;
@@ -188,6 +198,10 @@
     freqVal.textContent = freqHz().toLocaleString("ja-JP") + " Hz";
     volumeVal.textContent = volumeGain().toFixed(3);
     intervalVal.textContent = intervalSec() + " 秒";
+    horizonVal.textContent = horizonInput.value + " 分先まで";
+    $("settingsSummary").textContent =
+      (freqHz() / 1000) + "kHz・音量" + volumeGain().toFixed(3) +
+      "・" + intervalSec() + "秒間隔・予約" + horizonInput.value + "分";
   }
 
   // Cancel tones scheduled in the future; return the earliest cancelled
@@ -216,8 +230,7 @@
   }
   freqInput.addEventListener("input", () => { refreshLabels(); rescheduleKeepingNext(); });
   volumeInput.addEventListener("input", () => { refreshLabels(); rescheduleKeepingNext(); });
-  intervalInput.addEventListener("input", () => {
-    // --- settings persistence ---
+  // --- settings persistence ---
   const SETTINGS_KEY = "namamuteoff-settings";
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -225,26 +238,30 @@
       if (saved.freq) freqInput.value = saved.freq;
       if (saved.volume !== undefined) volumeInput.value = saved.volume;
       if (saved.interval) intervalInput.value = saved.interval;
+      if (saved.horizon) horizonInput.value = saved.horizon;
     }
   } catch (e) {}
   function saveSettings() {
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-        freq: freqInput.value, volume: volumeInput.value, interval: intervalInput.value
+        freq: freqInput.value, volume: volumeInput.value, interval: intervalInput.value,
+        horizon: horizonInput.value
       }));
     } catch (e) {}
   }
-  [freqInput, volumeInput, intervalInput].forEach((el) =>
+  [freqInput, volumeInput, intervalInput, horizonInput].forEach((el) =>
     el.addEventListener("input", saveSettings));
   document.querySelectorAll("[data-freq]").forEach((b) =>
     b.addEventListener("click", saveSettings));
   refreshLabels();
+  intervalInput.addEventListener("input", () => {
     if (!running) return;
     cancelFuture();
     nextWall = Date.now() + intervalSec() * 1000;
     ensureSchedule();
     tick();
   });
+  horizonInput.addEventListener("input", () => { refreshLabels(); if (running) ensureSchedule(); });
   document.querySelectorAll("[data-freq]").forEach((b) => {
     b.addEventListener("click", () => {
       freqInput.value = b.dataset.freq;
@@ -293,9 +310,9 @@
   function ensureSchedule() {
     if (!running) return;
     lastEnsure = Date.now();
-    const horizon = Date.now() + HORIZON_MS;
+    const horizon = Date.now() + horizonMs();
     let guard = 0;
-    while (nextWall <= horizon && guard++ < 200) {
+    while (nextWall <= horizon && guard++ < 5000) {
       const osc = makeToneAt(nextWall);
       scheduled.push({ wall: nextWall, osc: osc, logged: false,
                        freq: freqHz(), vol: volumeGain() });
@@ -421,7 +438,7 @@
     scheduled = [];
     nextWall = startWall; // first tone immediately
     logEvent("開始 " + freqHz() + "Hz 音量" + volumeGain().toFixed(3) +
-             " 間隔" + intervalSec() + "秒（10分先まで先行予約）");
+             " 間隔" + intervalSec() + "秒（" + horizonInput.value + "分先まで先行予約）");
     ensureSchedule();
     tick();
     mainTimer = setInterval(tick, 250);
@@ -448,6 +465,31 @@
     await releaseWakeLock();
   }
   toggleBtn.addEventListener("click", () => { running ? stop() : start(); });
+
+  // --- install prompt ---
+  let deferredInstall = null;
+  const installBtn = $("installBtn");
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    installBtn.style.display = "block";
+  });
+  installBtn.addEventListener("click", async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    const choice = await deferredInstall.userChoice;
+    logEvent("インストール選択: " + choice.outcome);
+    deferredInstall = null;
+    installBtn.style.display = "none";
+  });
+  window.addEventListener("appinstalled", () => { installBtn.style.display = "none"; });
+
+  // --- autostart ---
+  // AudioContext may stay suspended until a user gesture; resume on first touch.
+  document.addEventListener("pointerdown", () => {
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  });
+  start();
   testBtn.addEventListener("click", () => {
     makeToneAt(Date.now());
     manualCount++;
