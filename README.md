@@ -6,6 +6,11 @@
 NamaMuteOffは高周波の短い音を一定間隔で鳴らし続け、スピーカー側に
 「信号あり」と判定させることで、電源が落ちるのを防ぐ。
 
+## リンク
+- アプリ本体: https://nama1223.com/NamaMuteOff/
+- 紹介ページ: https://nama1223.com/Store/NamaMuteOff/NamaMuteOffStore.html
+- Nama Studio トップ: https://nama1223.com/
+
 ## 使い方
 
 1. スピーカーを有線で接続する。
