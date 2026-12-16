@@ -1,3 +1,5 @@
+[日本語](README.md) | [English](README.en.md)
+
 # NamaMuteOff（生トーフ）
 
 聴こえない程度のモスキート音を定期的に鳴らし、スピーカーの自動OFFを防止するPWA。

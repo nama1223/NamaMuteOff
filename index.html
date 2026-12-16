@@ -36,6 +36,11 @@
   }
   main { max-width: 560px; margin: 0 auto; }
   h1 { font-size: 1.35rem; margin: 4px 0 4px; }
+  .headrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .lang-switch { display: flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; flex: none; }
+  .lang-switch span { cursor: pointer; color: #6b7280; padding: 6px 4px; }
+  .lang-switch span.on { color: #34d399; }
+  .lang-switch span.sep { color: #3a3f48; cursor: default; padding: 6px 0; }
   .sub { color: #a8adb5; font-size: .92rem; margin: 0 0 18px; line-height: 1.5; }
   .card {
     background: #1e2127; border: 1px solid #30343d; border-radius: 16px;
@@ -78,27 +83,30 @@
 </head>
 <body>
 <main>
-  <h1><img src="Namatofu256.png" alt="" width="40" height="40" style="vertical-align:-8px;border-radius:8px;margin-right:8px;">NamaMuteOff<span style="font-size:.95rem;color:#a8adb5;">（生トーフ）</span></h1>
-  <p class="sub">有線スピーカーの無音自動電源オフを防ぐため、聴こえない程度の高周波の短い音を定期的に鳴らす。発音は先行予約するので、画面が非アクティブでもタイマー間引きの影響を受けにくい。初期値（18kHz・音量0.100・30秒間隔）は実測で電源維持を確認した条件で、端末の本体音量は半分くらいが目安。</p>
+  <div class="headrow">
+    <h1><img src="Namatofu256.png" alt="" width="40" height="40" style="vertical-align:-8px;border-radius:8px;margin-right:8px;">NamaMuteOff<span id="subtitleName" style="font-size:.95rem;color:#a8adb5;">（生トーフ）</span></h1>
+    <div class="lang-switch" id="langSwitch"><span data-lang="ja">JP</span><span class="sep">|</span><span data-lang="en">EN</span></div>
+  </div>
+  <p class="sub" data-i18n="sub">有線スピーカーの無音自動電源オフを防ぐため、聴こえない程度の高周波の短い音を定期的に鳴らす。発音は先行予約するので、画面が非アクティブでもタイマー間引きの影響を受けにくい。初期値（18kHz・音量0.100・30秒間隔）は実測で電源維持を確認した条件で、端末の本体音量は半分くらいが目安。</p>
 
   <section class="card">
-    <div class="status"><span class="dot" id="dot"></span><span id="statusText">停止中</span></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText" data-i18n="stopped">停止中</span></div>
     <div class="stats">
-      <div class="stat"><div class="label">経過時間</div><div class="value" id="elapsed">0:00</div></div>
-      <div class="stat"><div class="label">次回まで</div><div class="value" id="countdown">—</div></div>
-      <div class="stat"><div class="label">発音回数</div><div class="value" id="count">0</div></div>
+      <div class="stat"><div class="label" data-i18n="elapsed">経過時間</div><div class="value" id="elapsed">0:00</div></div>
+      <div class="stat"><div class="label" data-i18n="nextIn">次回まで</div><div class="value" id="countdown">—</div></div>
+      <div class="stat"><div class="label" data-i18n="toneCount">発音回数</div><div class="value" id="count">0</div></div>
     </div>
     <div style="height:14px"></div>
     <button id="toggleBtn" type="button">▶ 開始する</button>
-    <button id="testBtn" type="button">♪ 今すぐ鳴らす（テスト）</button>
-    <button id="installBtn" type="button">📲 アプリとしてインストール</button>
+    <button id="testBtn" type="button" data-i18n="testTone">♪ 今すぐ鳴らす（テスト）</button>
+    <button id="installBtn" type="button" data-i18n="install">📲 アプリとしてインストール</button>
     <p class="small" id="wakeText">画面スリープ防止: 未取得</p>
   </section>
 
   <details class="card" id="settingsCard">
-    <summary>⚙ 設定<span id="settingsSummary"></span></summary>
+    <summary><span data-i18n="settings">⚙ 設定</span><span id="settingsSummary"></span></summary>
     <div style="height:6px"></div>
-    <label class="field" for="freq">周波数 <span class="val" id="freqVal">18,000 Hz</span></label>
+    <label class="field" for="freq"><span data-i18n="freq">周波数</span> <span class="val" id="freqVal">18,000 Hz</span></label>
     <input type="range" id="freq" min="16000" max="22000" step="100" value="18000">
     <div class="scale"><span>16000</span><span>19000</span><span>22000 Hz</span></div>
     <div class="presets">
@@ -108,33 +116,33 @@
       <button type="button" data-freq="21000">21kHz</button>
     </div>
 
-    <label class="field" for="volume">音量 <span class="val" id="volumeVal">0.100</span></label>
+    <label class="field" for="volume"><span data-i18n="volume">音量</span> <span class="val" id="volumeVal">0.100</span></label>
     <input type="range" id="volume" min="0" max="1000" step="1" value="1000">
-    <div class="scale"><span>0.001（小）</span><span>0.01</span><span>0.1（大）</span></div>
+    <div class="scale"><span data-i18n="volSmall">0.001（小）</span><span>0.01</span><span data-i18n="volLarge">0.1（大）</span></div>
 
-    <label class="field" for="interval">発音間隔 <span class="val" id="intervalVal">30 秒</span></label>
+    <label class="field" for="interval"><span data-i18n="interval">発音間隔</span> <span class="val" id="intervalVal">30 秒</span></label>
     <input type="range" id="interval" min="10" max="120" step="5" value="30">
-    <div class="scale"><span>10秒</span><span>60秒</span><span>120秒</span></div>
-    <label class="field" for="horizon">発音の先行予約 <span class="val" id="horizonVal">10 分先まで</span></label>
+    <div class="scale"><span data-i18n="sec10">10秒</span><span data-i18n="sec60">60秒</span><span data-i18n="sec120">120秒</span></div>
+    <label class="field" for="horizon"><span data-i18n="horizon">発音の先行予約</span> <span class="val" id="horizonVal">10 分先まで</span></label>
     <input type="range" id="horizon" min="1" max="60" step="1" value="10">
-    <div class="scale"><span>1分</span><span>30分</span><span>60分</span></div>
-    <p class="small">設定変更は次回発音から反映される（先行予約分は組み直す）。間隔を変えた場合は、そこから数え直す。先行予約を長くすると、画面が非アクティブな時間が長くても発音が途切れにくい。</p>
+    <div class="scale"><span data-i18n="min1">1分</span><span data-i18n="min30">30分</span><span data-i18n="min60">60分</span></div>
+    <p class="small" data-i18n="settingsNote">設定変更は次回発音から反映される（先行予約分は組み直す）。間隔を変えた場合は、そこから数え直す。先行予約を長くすると、画面が非アクティブな時間が長くても発音が途切れにくい。</p>
   </details>
 
   <section class="card">
-    <strong>テストログ</strong>
-    <p class="small">開始・発音・画面の表示／非表示・音声状態の変化を時刻付きで残す。画面を消したり他アプリへ切り替えた後、戻ってきてここを見れば、裏で鳴り続けていたか分かる。</p>
-    <pre id="log" style="white-space:pre-wrap;word-break:break-all;background:#171a1f;border-radius:12px;padding:10px;font-size:.8rem;line-height:1.5;max-height:240px;overflow:auto;margin:10px 0;">（まだ記録なし）</pre>
-    <button id="copyLogBtn" type="button" style="background:#2c313a;color:#f2f3f5;width:100%;">ログをコピー</button>
+    <strong data-i18n="testLog">テストログ</strong>
+    <p class="small" data-i18n="logNote">開始・発音・画面の表示／非表示・音声状態の変化を時刻付きで残す。画面を消したり他アプリへ切り替えた後、戻ってきてここを見れば、裏で鳴り続けていたか分かる。</p>
+    <pre id="log" style="white-space:pre-wrap;word-break:break-all;background:#171a1f;border-radius:12px;padding:10px;font-size:.8rem;line-height:1.5;max-height:240px;overflow:auto;margin:10px 0;" data-i18n="noLog">（まだ記録なし）</pre>
+    <button id="copyLogBtn" type="button" style="background:#2c313a;color:#f2f3f5;width:100%;" data-i18n="copyLog">ログをコピー</button>
   </section>
 
   <section class="card note">
-    <strong class="warn">注意</strong>
+    <strong class="warn" data-i18n="caution">注意</strong>
     <ul style="margin:8px 0 0; padding-left:1.2em;">
-      <li>高周波音は、人やペットに聞こえる場合がある。周りに人がいる時は特に注意。</li>
-      <li>聞こえないからといって音量を上げすぎない。スピーカーや耳を傷めるおそれがある。</li>
-      <li>最初は小さめの音量で試し、電源が落ちるようなら少しずつ上げる。</li>
-      <li>画面を閉じたり他アプリへ切り替えると、端末によっては音が止まる場合がある。</li>
+      <li data-i18n="warn1">高周波音は、人やペットに聞こえる場合がある。周りに人がいる時は特に注意。</li>
+      <li data-i18n="warn2">聞こえないからといって音量を上げすぎない。スピーカーや耳を傷めるおそれがある。</li>
+      <li data-i18n="warn3">最初は小さめの音量で試し、電源が落ちるようなら少しずつ上げる。</li>
+      <li data-i18n="warn4">画面を閉じたり他アプリへ切り替えると、端末によっては音が止まる場合がある。</li>
     </ul>
   </section>
 </main>
@@ -150,6 +158,119 @@
   const freqInput = $("freq"), volumeInput = $("volume"), intervalInput = $("interval"), horizonInput = $("horizon");
   const freqVal = $("freqVal"), volumeVal = $("volumeVal"), intervalVal = $("intervalVal"), horizonVal = $("horizonVal");
   const logEl = $("log");
+
+  // --- i18n ---
+  const STRINGS = {
+    ja: {
+      sub: "有線スピーカーの無音自動電源オフを防ぐため、聴こえない程度の高周波の短い音を定期的に鳴らす。発音は先行予約するので、画面が非アクティブでもタイマー間引きの影響を受けにくい。初期値（18kHz・音量0.100・30秒間隔）は実測で電源維持を確認した条件で、端末の本体音量は半分くらいが目安。",
+      stopped: "停止中", running: "動作中",
+      elapsed: "経過時間", nextIn: "次回まで", toneCount: "発音回数",
+      start: "▶ 開始する", stop: "■ 停止する",
+      testTone: "♪ 今すぐ鳴らす（テスト）", install: "📲 アプリとしてインストール",
+      settings: "⚙ 設定", freq: "周波数", volume: "音量", interval: "発音間隔", horizon: "発音の先行予約",
+      volSmall: "0.001（小）", volLarge: "0.1（大）",
+      sec10: "10秒", sec60: "60秒", sec120: "120秒",
+      min1: "1分", min30: "30分", min60: "60分",
+      settingsNote: "設定変更は次回発音から反映される（先行予約分は組み直す）。間隔を変えた場合は、そこから数え直す。先行予約を長くすると、画面が非アクティブな時間が長くても発音が途切れにくい。",
+      testLog: "テストログ",
+      logNote: "開始・発音・画面の表示／非表示・音声状態の変化を時刻付きで残す。画面を消したり他アプリへ切り替えた後、戻ってきてここを見れば、裏で鳴り続けていたか分かる。",
+      noLog: "（まだ記録なし）", copyLog: "ログをコピー", caution: "注意",
+      warn1: "高周波音は、人やペットに聞こえる場合がある。周りに人がいる時は特に注意。",
+      warn2: "聞こえないからといって音量を上げすぎない。スピーカーや耳を傷めるおそれがある。",
+      warn3: "最初は小さめの音量で試し、電源が落ちるようなら少しずつ上げる。",
+      warn4: "画面を閉じたり他アプリへ切り替えると、端末によっては音が止まる場合がある。",
+      sec: " 秒", minAhead: " 分先まで",
+      summary: (f, v, i, h) => f + "kHz・音量" + v + "・" + i + "秒間隔・予約" + h + "分",
+      wakeNone: "画面スリープ防止: 未取得",
+      wakeUnsupported: "画面スリープ防止: この端末・ブラウザは未対応",
+      wakeOn: "画面スリープ防止: 有効",
+      wakeReleased: "画面スリープ防止: 解除された（画面復帰時に再取得）",
+      wakeFailed: "画面スリープ防止: 取得できなかった",
+      logCopied: "ログをコピーした", logCopyFail: "コピー失敗。ログを長押しで選択してくれ",
+      logEmpty: "（記録なし）",
+      audioState: (s) => "音声状態が " + s + " になった",
+      toneLog: (clock, f, v, vis, aud) => "発音（予定 " + clock + "）" + f + "Hz 音量" + v + " 画面:" + vis + " 音声:" + aud,
+      notCreated: "未作成",
+      workerFail: "Workerタイマーが使えない（メインタイマーと先行予約で継続）",
+      visLog: (vis, run, aud) => "画面が" + (vis ? "表示" : "非表示") + "になった（動作中:" + (run ? "はい" : "いいえ") + "、音声:" + aud + "）",
+      startLog: (f, v, i, h) => "開始 " + f + "Hz 音量" + v + " 間隔" + i + "秒（" + h + "分先まで先行予約）",
+      stopLog: (n) => "停止（発音 " + n + " 回）",
+      installLog: (o) => "インストール選択: " + o,
+      testLog2: (f, v) => "テスト発音 " + f + "Hz 音量" + v
+    },
+    en: {
+      sub: "Plays a short, barely audible high-frequency tone at regular intervals to stop a wired speaker from powering off during silence. Tones are scheduled ahead of time, so timer throttling while the screen is inactive has little effect. The defaults (18kHz, volume 0.100, every 30 seconds) are the conditions verified to keep the speaker on; set your device volume to about half.",
+      stopped: "Stopped", running: "Running",
+      elapsed: "Elapsed", nextIn: "Next tone", toneCount: "Tones",
+      start: "▶ Start", stop: "■ Stop",
+      testTone: "♪ Play now (test)", install: "📲 Install as app",
+      settings: "⚙ Settings", freq: "Frequency", volume: "Volume", interval: "Interval", horizon: "Schedule ahead",
+      volSmall: "0.001 (quiet)", volLarge: "0.1 (loud)",
+      sec10: "10s", sec60: "60s", sec120: "120s",
+      min1: "1 min", min30: "30 min", min60: "60 min",
+      settingsNote: "Changes apply from the next tone (already-scheduled tones are rebuilt). Changing the interval restarts the count from there. A longer schedule-ahead window keeps tones going through longer inactive periods.",
+      testLog: "Test log",
+      logNote: "Records starts, tones, screen visibility and audio state changes with timestamps. After turning the screen off or switching apps, come back here to check whether tones kept playing in the background.",
+      noLog: "(no entries yet)", copyLog: "Copy log", caution: "Caution",
+      warn1: "The high-frequency tone may be audible to people and pets. Take extra care when others are nearby.",
+      warn2: "Do not turn the volume up too far just because you cannot hear it. It may damage the speaker or your ears.",
+      warn3: "Start at a low volume, and raise it gradually if the speaker still powers off.",
+      warn4: "Closing the screen or switching to another app may stop the sound on some devices.",
+      sec: " s", minAhead: " min ahead",
+      summary: (f, v, i, h) => f + "kHz, vol " + v + ", every " + i + "s, " + h + " min ahead",
+      wakeNone: "Keep screen awake: not acquired",
+      wakeUnsupported: "Keep screen awake: not supported on this device/browser",
+      wakeOn: "Keep screen awake: on",
+      wakeReleased: "Keep screen awake: released (re-acquired when the screen returns)",
+      wakeFailed: "Keep screen awake: could not acquire",
+      logCopied: "Log copied", logCopyFail: "Copy failed. Long-press the log to select it",
+      logEmpty: "(no entries)",
+      audioState: (s) => "Audio state became " + s,
+      toneLog: (clock, f, v, vis, aud) => "Tone (scheduled " + clock + ") " + f + "Hz vol " + v + " screen:" + vis + " audio:" + aud,
+      notCreated: "not created",
+      workerFail: "Worker timer unavailable (continuing with main timer and scheduled tones)",
+      visLog: (vis, run, aud) => "Screen became " + (vis ? "visible" : "hidden") + " (running:" + (run ? "yes" : "no") + ", audio:" + aud + ")",
+      startLog: (f, v, i, h) => "Start " + f + "Hz vol " + v + " interval " + i + "s (scheduled " + h + " min ahead)",
+      stopLog: (n) => "Stop (" + n + " tones)",
+      installLog: (o) => "Install choice: " + o,
+      testLog2: (f, v) => "Test tone " + f + "Hz vol " + v
+    }
+  };
+  const LANG_KEY = "namamuteoff-lang";
+  let lang = "ja";
+  try {
+    const savedLang = localStorage.getItem(LANG_KEY);
+    if (savedLang === "ja" || savedLang === "en") lang = savedLang;
+    else if (!/^ja/i.test(navigator.language || "")) lang = "en";
+  } catch (e) {}
+  const T = () => STRINGS[lang];
+  let wakeState = "none"; // none | unsupported | on | released | failed
+  function drawWake() {
+    wakeText.textContent = T()[{ none: "wakeNone", unsupported: "wakeUnsupported", on: "wakeOn", released: "wakeReleased", failed: "wakeFailed" }[wakeState]];
+  }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.title = lang === "en" ? "NamaMuteOff" : "NamaMuteOff（生トーフ）";
+    $("subtitleName").style.display = lang === "en" ? "none" : "";
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (key === "noLog" && logLines.length) return;
+      if (T()[key]) el.textContent = T()[key];
+    });
+    document.querySelectorAll("#langSwitch span[data-lang]").forEach((sp) =>
+      sp.classList.toggle("on", sp.dataset.lang === lang));
+    statusText.textContent = running ? T().running : T().stopped;
+    toggleBtn.textContent = running ? T().stop : T().start;
+    drawWake();
+    refreshLabels();
+  }
+  document.querySelectorAll("#langSwitch span[data-lang]").forEach((sp) => {
+    sp.addEventListener("click", () => {
+      lang = sp.dataset.lang;
+      try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+      applyLang();
+    });
+  });
 
   const TONE_SEC = 0.5;
   function horizonMs() { return Number(horizonInput.value) * 60 * 1000; }
@@ -180,9 +301,9 @@
     logEl.scrollTop = logEl.scrollHeight;
   }
   $("copyLogBtn").addEventListener("click", async () => {
-    const text = logLines.join("\n") || "（記録なし）";
-    try { await navigator.clipboard.writeText(text); logEvent("ログをコピーした"); }
-    catch (e) { logEvent("コピー失敗。ログを長押しで選択してくれ"); }
+    const text = logLines.join("\n") || T().logEmpty;
+    try { await navigator.clipboard.writeText(text); logEvent(T().logCopied); }
+    catch (e) { logEvent(T().logCopyFail); }
   });
 
   // --- settings ---
@@ -195,13 +316,12 @@
   function intervalSec() { return Number(intervalInput.value); }
 
   function refreshLabels() {
-    freqVal.textContent = freqHz().toLocaleString("ja-JP") + " Hz";
+    freqVal.textContent = freqHz().toLocaleString(lang === "en" ? "en-US" : "ja-JP") + " Hz";
     volumeVal.textContent = volumeGain().toFixed(3);
-    intervalVal.textContent = intervalSec() + " 秒";
-    horizonVal.textContent = horizonInput.value + " 分先まで";
+    intervalVal.textContent = intervalSec() + T().sec;
+    horizonVal.textContent = horizonInput.value + T().minAhead;
     $("settingsSummary").textContent =
-      (freqHz() / 1000) + "kHz・音量" + volumeGain().toFixed(3) +
-      "・" + intervalSec() + "秒間隔・予約" + horizonInput.value + "分";
+      T().summary(freqHz() / 1000, volumeGain().toFixed(3), intervalSec(), horizonInput.value);
   }
 
   // Cancel tones scheduled in the future; return the earliest cancelled
@@ -277,7 +397,7 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AC();
       audioCtx.onstatechange = () => {
-        logEvent("音声状態が " + audioCtx.state + " になった");
+        logEvent(T().audioState(audioCtx.state));
       };
     }
     if (audioCtx.state === "suspended") audioCtx.resume();
@@ -344,9 +464,9 @@
     for (const s of scheduled) {
       if (s.wall <= now && !s.logged) {
         s.logged = true;
-        logEvent("発音（予定 " + clockStr(s.wall) + "）" + s.freq + "Hz 音量" +
-                 s.vol.toFixed(3) + " 画面:" + document.visibilityState +
-                 " 音声:" + (audioCtx ? audioCtx.state : "未作成"));
+        logEvent(T().toneLog(clockStr(s.wall), s.freq, s.vol.toFixed(3),
+                 document.visibilityState,
+                 audioCtx ? audioCtx.state : T().notCreated));
       }
       if (s.logged && s.wall < now - 60000) baseCount++;
       else keep.push(s);
@@ -361,11 +481,11 @@
       const src = "let id=null;onmessage=e=>{if(e.data==='start'){if(id)clearInterval(id);id=setInterval(()=>postMessage('tick'),1000);}else if(e.data==='stop'){if(id)clearInterval(id);id=null;}};";
       worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
       worker.onmessage = tick;
-      worker.onerror = () => logEvent("Workerタイマーが使えない（メインタイマーと先行予約で継続）");
+      worker.onerror = () => logEvent(T().workerFail);
       worker.postMessage("start");
     } catch (e) {
       worker = null;
-      logEvent("Workerタイマーが使えない（メインタイマーと先行予約で継続）");
+      logEvent(T().workerFail);
     }
   }
   function stopWorker() {
@@ -378,27 +498,26 @@
   // --- wake lock ---
   async function acquireWakeLock() {
     if (!("wakeLock" in navigator)) {
-      wakeText.textContent = "画面スリープ防止: この端末・ブラウザは未対応";
+      wakeState = "unsupported"; drawWake();
       return;
     }
     try {
       wakeLock = await navigator.wakeLock.request("screen");
-      wakeText.textContent = "画面スリープ防止: 有効";
+      wakeState = "on"; drawWake();
       wakeLock.addEventListener("release", () => {
-        if (running) wakeText.textContent = "画面スリープ防止: 解除された（画面復帰時に再取得）";
+        if (running) { wakeState = "released"; drawWake(); }
       });
     } catch (e) {
-      wakeText.textContent = "画面スリープ防止: 取得できなかった";
+      wakeState = "failed"; drawWake();
     }
   }
   async function releaseWakeLock() {
     if (wakeLock) { try { await wakeLock.release(); } catch (e) {} wakeLock = null; }
-    wakeText.textContent = "画面スリープ防止: 未取得";
+    wakeState = "none"; drawWake();
   }
   document.addEventListener("visibilitychange", () => {
-    logEvent("画面が" + (document.visibilityState === "visible" ? "表示" : "非表示") +
-             "になった（動作中:" + (running ? "はい" : "いいえ") +
-             "、音声:" + (audioCtx ? audioCtx.state : "未作成") + "）");
+    logEvent(T().visLog(document.visibilityState === "visible", running,
+             audioCtx ? audioCtx.state : T().notCreated));
     if (running) {
       ensureSchedule();
       tick();
@@ -437,15 +556,14 @@
     manualCount = 0;
     scheduled = [];
     nextWall = startWall; // first tone immediately
-    logEvent("開始 " + freqHz() + "Hz 音量" + volumeGain().toFixed(3) +
-             " 間隔" + intervalSec() + "秒（" + horizonInput.value + "分先まで先行予約）");
+    logEvent(T().startLog(freqHz(), volumeGain().toFixed(3), intervalSec(), horizonInput.value));
     ensureSchedule();
     tick();
     mainTimer = setInterval(tick, 250);
     startWorker();
     dot.classList.add("on");
-    statusText.textContent = "動作中";
-    toggleBtn.textContent = "■ 停止する";
+    statusText.textContent = T().running;
+    toggleBtn.textContent = T().stop;
     toggleBtn.classList.add("running");
     await acquireWakeLock();
   }
@@ -456,10 +574,10 @@
     cancelFuture();
     clearInterval(mainTimer);
     stopWorker();
-    logEvent("停止（発音 " + total + " 回）");
+    logEvent(T().stopLog(total));
     dot.classList.remove("on");
-    statusText.textContent = "停止中";
-    toggleBtn.textContent = "▶ 開始する";
+    statusText.textContent = T().stopped;
+    toggleBtn.textContent = T().start;
     toggleBtn.classList.remove("running");
     countdownEl.textContent = "—";
     await releaseWakeLock();
@@ -478,7 +596,7 @@
     if (!deferredInstall) return;
     deferredInstall.prompt();
     const choice = await deferredInstall.userChoice;
-    logEvent("インストール選択: " + choice.outcome);
+    logEvent(T().installLog(choice.outcome));
     deferredInstall = null;
     installBtn.style.display = "none";
   });
@@ -489,11 +607,12 @@
   document.addEventListener("pointerdown", () => {
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
   });
+  applyLang();
   start();
   testBtn.addEventListener("click", () => {
     makeToneAt(Date.now());
     manualCount++;
-    logEvent("テスト発音 " + freqHz() + "Hz 音量" + volumeGain().toFixed(3));
+    logEvent(T().testLog2(freqHz(), volumeGain().toFixed(3)));
     if (running) draw();
     else countEl.textContent = String(manualCount);
   });
